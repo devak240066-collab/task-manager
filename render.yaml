@@ -1,0 +1,35 @@
+databases:
+  - name: task-manager-db
+    plan: free
+
+services:
+  - name: task-manager-backend
+    runtime: docker
+    region: oregon
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/tasks
+    envVars:
+      - key: FIREBASE_DATABASE_URL
+        sync: false
+      - key: PORT
+        value: 8080
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/secrets/serviceAccountKey.json
+    secretFiles:
+      - name: serviceAccountKey.json
+        from: ./serviceAccountKey.json
+        to: /etc/secrets/serviceAccountKey.json
+
+  - name: task-manager-frontend
+    type: web
+    region: oregon
+    plan: free
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=0, must-revalidate
+    routes:
+      - path: /
